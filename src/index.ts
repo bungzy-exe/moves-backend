@@ -4,6 +4,8 @@ import cookieParser from 'cookie-parser'
 import mongoose from 'mongoose'
 import { authRouter } from './routes/auth.js'
 import { placesRouter } from './routes/places.js'
+import { daysRouter } from './routes/days.js'
+import { journeysRouter } from './routes/journeys.js'
 import { usualJourneysRouter } from './routes/usualJourneys.js'
 
 const app = express()
@@ -19,6 +21,8 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRouter)
 app.use('/api/places', placesRouter)
 app.use('/api/usual-journeys', usualJourneysRouter)
+app.use('/api/journeys', journeysRouter)
+app.use('/api/days', daysRouter)
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error.type === 'entity.parse.failed') {

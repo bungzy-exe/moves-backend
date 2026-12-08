@@ -4,7 +4,7 @@ export const MODES = ['walk', 'bike', 'bus', 'train', 'tram', 'car'] as const
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export const DISTANCE_SOURCES = ['estimated', 'calculated', 'entered'] as const
 
-const legSchema = new Schema(
+export const legSchema = new Schema(
   {
     mode: { type: String, enum: MODES, required: true },
     fromName: { type: String, required: true, trim: true },

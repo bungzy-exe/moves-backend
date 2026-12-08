@@ -14,7 +14,7 @@ const PlaceChoiceSchema = z.union([
   NewPlaceSchema,
 ])
 
-const LegSchema = z.object({
+export const LegSchema = z.object({
   mode: z.enum(MODES),
   fromName: z.string().trim().min(1).max(100),
   toName: z.string().trim().min(1).max(100),

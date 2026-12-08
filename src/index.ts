@@ -3,6 +3,8 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import mongoose from 'mongoose'
 import { authRouter } from './routes/auth.js'
+import { placesRouter } from './routes/places.js'
+import { usualJourneysRouter } from './routes/usualJourneys.js'
 
 const app = express()
 app.use(cors({ origin: process.env.CLIENT_ORIGIN }))
@@ -15,6 +17,8 @@ app.get('/api/health', (_req, res) => {
 })
 
 app.use('/api/auth', authRouter)
+app.use('/api/places', placesRouter)
+app.use('/api/usual-journeys', usualJourneysRouter)
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error.type === 'entity.parse.failed') {

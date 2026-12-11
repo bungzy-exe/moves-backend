@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { requireUser } from '../auth/sessions.js'
 import { Place } from '../models/Place.js'
 import { DAYS, DISTANCE_SOURCES, MODES, UsualJourney } from '../models/UsualJourney.js'
-import { NewPlaceSchema } from './places.js'
+import { NewPlaceSchema, placeFields } from './places.js'
 
 export const usualJourneysRouter = Router()
 usualJourneysRouter.use(requireUser)
@@ -42,7 +42,7 @@ async function resolvePlace(choice: PlaceChoice, userId: Types.ObjectId) {
   }
   const existing = await Place.findOne({ userId, name: choice.name })
   if (existing) return existing
-  return Place.create({ userId, name: choice.name, address: choice.address ?? null })
+  return Place.create({ userId, ...placeFields(choice) })
 }
 
 usualJourneysRouter.get('/', async (_req, res) => {

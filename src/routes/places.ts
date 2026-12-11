@@ -65,7 +65,7 @@ placesRouter.put('/:id', async (req, res) => {
   const place = await Place.findOneAndUpdate(
     { _id: id.data, userId: res.locals.userId },
     { name, address, lat, lon },
-    { new: true },
+    { returnDocument: 'after' },
   )
   if (!place) {
     res.status(404).json({ error: 'not_found' })

@@ -14,6 +14,7 @@ const journeySchema = new Schema(
     toName: { type: String, required: true, trim: true },
     legs: [legSchema],
     reasons: [{ type: String }],
+    reasonNote: { type: String, default: '', trim: true },
     source: { type: String, enum: JOURNEY_SOURCES, default: 'added' },
     usualJourneyId: { type: Schema.Types.ObjectId, ref: 'UsualJourney', default: null },
     deletedAt: { type: Date, default: null },

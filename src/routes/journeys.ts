@@ -54,6 +54,7 @@ const NewJourneySchema = z.object({
   to: JourneyPlaceSchema,
   legs: z.array(LegSchema).min(1).max(10),
   reasons: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
+  reasonNote: z.string().trim().max(500).default(''),
   usualJourneyId: ObjectIdSchema.nullish(),
   repeatDays: z.array(z.enum(DAYS)).min(1).max(7).optional(),
 })
@@ -190,6 +191,7 @@ journeysRouter.post('/', async (req, res) => {
     toName: to.name,
     legs,
     reasons: [...new Set(parsed.data.reasons)],
+    reasonNote: parsed.data.reasons.includes('Other') ? parsed.data.reasonNote : '',
     source: usualJourneyId && !repeatDays ? 'changed' : 'added', 
     usualJourneyId,
     planned,
@@ -311,6 +313,7 @@ journeysRouter.put('/:id', async (req, res) => {
       distanceSource: leg.distanceSource ?? null,
     })),
     reasons: [...new Set(parsed.data.reasons)],
+    reasonNote: parsed.data.reasons.includes('Other') ? parsed.data.reasonNote : '',
     source: journey.source === 'usual' ? 'changed' : journey.source,
     planned:
       journey.planned &&

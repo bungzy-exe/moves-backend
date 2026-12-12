@@ -18,6 +18,7 @@ const journeySchema = new Schema(
     usualJourneyId: { type: Schema.Types.ObjectId, ref: 'UsualJourney', default: null },
     deletedAt: { type: Date, default: null },
     fromNoTravel: { type: Boolean, default: false },
+    planned: { type: Boolean, default: false },
   },
   { timestamps: true },
 )

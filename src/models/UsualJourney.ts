@@ -12,6 +12,8 @@ export const legSchema = new Schema(
     distanceKm: { type: Number, default: null },
     durationMin: { type: Number, default: null },
     distanceSource: { type: String, enum: DISTANCE_SOURCES, default: null },
+    carType: { type: String, enum: ['combustion', 'electric'], default: null },
+    people: { type: Number, default: null },
   },
   { _id: true },
 )

@@ -42,16 +42,41 @@ daysRouter.get('/missing', async (req, res) => {
     days.push(day)
   }
 
-  const [travelled, noTravel] = await Promise.all([
-    Journey.find({ userId, date: { $in: days }, deletedAt: null, source: { $ne: 'skipped' }, planned: { $ne: true } }),
+ const [journeys, noTravel, usualJourneys] = await Promise.all([
+    Journey.find({ userId, date: { $in: days }, deletedAt: null }),
     NoTravelDay.find({ userId, date: { $in: days } }),
+    UsualJourney.find({ userId }),
   ])
-  const complete = new Set([
-    ...travelled.map((journey) => journey.date),
-    ...noTravel.map((day) => day.date),
-  ])
+  const noTravelDates = new Set(noTravel.map((day) => day.date))
 
-  res.json({ dates: days.filter((day) => !complete.has(day)) })
+  const missing: { date: string; recorded: number; toAnswer: number }[] = []
+  for (const day of days) {
+    if (noTravelDates.has(day)) continue
+    const dayJourneys = journeys.filter((journey) => journey.date === day)
+    const recorded = dayJourneys.filter(
+      (journey) => !journey.planned && journey.source !== 'skipped',
+    ).length
+    const answered = new Set(
+      dayJourneys
+        .filter((journey) => !journey.planned && journey.usualJourneyId)
+        .map((journey) => String(journey.usualJourneyId)),
+    )
+    const weekday = WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]
+    const usualOpen = usualJourneys.filter((usual) => {
+      const created = new Date(usual.createdAt.getTime() - offset * 60 * 1000)
+        .toISOString()
+        .slice(0, 10)
+      return (
+        (usual.days.length === 0 || usual.days.includes(weekday)) &&
+        created <= day &&
+        !answered.has(String(usual._id))
+      )
+    }).length
+    const toAnswer = usualOpen + dayJourneys.filter((journey) => journey.planned).length
+    if (toAnswer > 0 || recorded === 0) missing.push({ date: day, recorded, toAnswer })
+  }
+
+  res.json({ dates: missing.map((day) => day.date), days: missing })
 })
 
 daysRouter.post('/:date/no-travel', async (req, res) => {

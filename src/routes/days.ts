@@ -63,12 +63,13 @@ daysRouter.get('/missing', async (req, res) => {
     )
     const weekday = WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]
     const usualOpen = usualJourneys.filter((usual) => {
-      const created = new Date(usual.createdAt.getTime() - offset * 60 * 1000)
-        .toISOString()
-        .slice(0, 10)
+      const createdLocal = new Date(usual.createdAt.getTime() - offset * 60 * 1000).toISOString()
+      const created = createdLocal.slice(0, 10)
+      const createdTime = createdLocal.slice(11, 16)
+      const startsAfterCreation = !usual.startTime || usual.startTime > createdTime
       return (
         (usual.days.length === 0 || usual.days.includes(weekday)) &&
-        created <= day &&
+        (created < day || (created === day && startsAfterCreation)) &&
         !answered.has(String(usual._id))
       )
     }).length

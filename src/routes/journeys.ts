@@ -6,7 +6,7 @@ import { Journey } from '../models/Journey.js'
 import { NoTravelDay } from '../models/NoTravelDay.js'
 import { Place } from '../models/Place.js'
 import { DAYS, UsualJourney } from '../models/UsualJourney.js'
-import { NewPlaceSchema } from './places.js'
+import { NewPlaceSchema, placeFields } from './places.js'
 import { LegSchema } from './usualJourneys.js'
 
 export const journeysRouter = Router()
@@ -61,7 +61,7 @@ async function resolveJourneyPlace(choice: JourneyPlace, userId: Types.ObjectId)
   }
   const existing = await Place.findOne({ userId, name: choice.name })
   const place =
-    existing ?? (await Place.create({ userId, name: choice.name, address: choice.address ?? null }))
+    existing ?? (await Place.create({ userId, ...placeFields(choice) }))
   return { placeId: place._id, name: place.name }
 }
 

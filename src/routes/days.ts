@@ -43,7 +43,7 @@ daysRouter.get('/missing', async (req, res) => {
   }
 
   const [travelled, noTravel] = await Promise.all([
-    Journey.find({ userId, date: { $in: days }, deletedAt: null, source: { $ne: 'skipped' } }),
+    Journey.find({ userId, date: { $in: days }, deletedAt: null, source: { $ne: 'skipped' }, planned: { $ne: true } }),
     NoTravelDay.find({ userId, date: { $in: days } }),
   ])
   const complete = new Set([
@@ -68,6 +68,7 @@ daysRouter.post('/:date/no-travel', async (req, res) => {
     date,
     deletedAt: null,
     source: { $ne: 'skipped' },
+    planned: { $ne: true }
   })
   if (travelled) {
     res.status(409).json({ error: 'has_journeys' })

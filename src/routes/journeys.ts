@@ -11,6 +11,10 @@ import { LegSchema } from './usualJourneys.js'
 
 export const journeysRouter = Router()
 
+export function todayKey() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna' }).format(new Date())
+}
+
 export function isRealDate(value: string) {
   const date = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
@@ -81,7 +85,20 @@ journeysRouter.get('/', async (req, res) => {
     createdAt: 1,
   })
   const noTravel = await NoTravelDay.exists({ userId: res.locals.userId, date: date.data })
-  res.json({ journeys, noTravel: noTravel !== null })
+  res.json({
+    journeys: journeys.filter((journey) => !journey.planned),
+    planned: journeys.filter((journey) => journey.planned),
+    noTravel: noTravel !== null,
+  })
+})
+
+journeysRouter.get('/upcoming', async (_req, res) => {
+  const planned = await Journey.find({
+    userId: res.locals.userId,
+    planned: true,
+    deletedAt: null,
+  }).sort({ date: 1, startTime: 1 })
+  res.json({ planned })
 })
 
 journeysRouter.post('/', async (req, res) => {
@@ -146,7 +163,8 @@ journeysRouter.post('/', async (req, res) => {
     usualJourneyId = usual._id
   }
 
-  await NoTravelDay.deleteOne({ userId, date: parsed.data.date })
+  const planned = parsed.data.date > todayKey()
+  if (!planned) await NoTravelDay.deleteOne({ userId, date: parsed.data.date })
   const journey = await Journey.create({
     userId,
     date: parsed.data.date,
@@ -157,8 +175,9 @@ journeysRouter.post('/', async (req, res) => {
     toName: to.name,
     legs,
     reasons: [...new Set(parsed.data.reasons)],
-    source: usualJourneyId && !repeatDays ? 'changed' : 'added',
+    source: usualJourneyId && !repeatDays ? 'changed' : 'added', 
     usualJourneyId,
+    planned,
   })
 
   res.status(201).json({ journey, usualJourneyAdded: repeatDays !== undefined })
@@ -278,6 +297,7 @@ journeysRouter.put('/:id', async (req, res) => {
     })),
     reasons: [...new Set(parsed.data.reasons)],
     source: journey.source === 'usual' ? 'changed' : journey.source,
+    planned: journey.planned && parsed.data.date > todayKey(),
   })
   await journey.save()
   res.json({ journey })
@@ -295,6 +315,26 @@ journeysRouter.delete('/:id', async (req, res) => {
   journey.deletedAt = new Date()
   await journey.save()
   res.status(204).end()
+})
+
+journeysRouter.post('/:id/confirm', async (req, res) => {
+  const id = ObjectIdSchema.safeParse(req.params.id)
+  const userId: Types.ObjectId = res.locals.userId
+  const journey = id.success
+    ? await Journey.findOne({ _id: id.data, userId, deletedAt: null, planned: true })
+    : null
+  if (!journey) {
+    res.status(404).json({ error: 'not_found' })
+    return
+  }
+  if (journey.date > todayKey()) {
+    res.status(409).json({ error: 'in_future' })
+    return
+  }
+  journey.planned = false
+  await NoTravelDay.deleteOne({ userId, date: journey.date })
+  await journey.save()
+  res.json({ journey })
 })
 
 journeysRouter.post('/:id/restore', async (req, res) => {

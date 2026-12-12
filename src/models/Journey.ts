@@ -20,6 +20,7 @@ const journeySchema = new Schema(
     deletedAt: { type: Date, default: null },
     fromNoTravel: { type: Boolean, default: false },
     planned: { type: Boolean, default: false },
+    asPlanned: { type: Boolean, default: false },
   },
   { timestamps: true },
 )

@@ -379,7 +379,30 @@ journeysRouter.post('/:id/confirm', async (req, res) => {
     return
   }
   journey.planned = false
+  journey.asPlanned = true
   await NoTravelDay.deleteOne({ userId, date: journey.date })
+  await journey.save()
+  res.json({ journey })
+})
+
+journeysRouter.post('/:id/unconfirm', async (req, res) => {
+  const id = ObjectIdSchema.safeParse(req.params.id)
+  const userId: Types.ObjectId = res.locals.userId
+  const journey = id.success
+    ? await Journey.findOne({
+        _id: id.data,
+        userId,
+        deletedAt: null,
+        planned: false,
+        asPlanned: true,
+      })
+    : null
+  if (!journey) {
+    res.status(404).json({ error: 'not_found' })
+    return
+  }
+  journey.planned = true
+  journey.asPlanned = false
   await journey.save()
   res.json({ journey })
 })

@@ -15,6 +15,17 @@ export function todayKey() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna' }).format(new Date())
 }
 
+export function isLaterToday(date: string, startTime: string | null | undefined) {
+  if (date !== todayKey() || !startTime) return false
+  const now = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Vienna',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date())
+  return startTime > now
+}
+
 export function isRealDate(value: string) {
   const date = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
@@ -52,6 +63,8 @@ const AnswerSchema = z.object({
   date: DateSchema,
   answer: z.enum(['usual', 'skipped']),
 })
+
+const LegDistanceSchema = z.object({ distanceKm: z.number().positive().max(2000) })
 
 type JourneyPlace = z.infer<typeof JourneyPlaceSchema>
 
@@ -163,7 +176,9 @@ journeysRouter.post('/', async (req, res) => {
     usualJourneyId = usual._id
   }
 
-  const planned = parsed.data.date > todayKey()
+  const planned =
+    parsed.data.date > todayKey() ||
+    (parsed.data.usualJourneyId != null && isLaterToday(parsed.data.date, parsed.data.startTime))
   if (!planned) await NoTravelDay.deleteOne({ userId, date: parsed.data.date })
   const journey = await Journey.create({
     userId,
@@ -297,8 +312,35 @@ journeysRouter.put('/:id', async (req, res) => {
     })),
     reasons: [...new Set(parsed.data.reasons)],
     source: journey.source === 'usual' ? 'changed' : journey.source,
-    planned: journey.planned && parsed.data.date > todayKey(),
+    planned:
+      journey.planned &&
+      (parsed.data.date > todayKey() || isLaterToday(parsed.data.date, parsed.data.startTime)),
   })
+  await journey.save()
+  res.json({ journey })
+})
+
+journeysRouter.patch('/:id/legs/:legId', async (req, res) => {
+  const id = ObjectIdSchema.safeParse(req.params.id)
+  const legId = ObjectIdSchema.safeParse(req.params.legId)
+  const parsed = LegDistanceSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: 'invalid_input' })
+    return
+  }
+
+  const journey =
+    id.success && legId.success
+      ? await Journey.findOne({ _id: id.data, userId: res.locals.userId, deletedAt: null })
+      : null
+  const leg = journey && legId.success ? journey.legs.id(legId.data) : null
+  if (!journey || !leg) {
+    res.status(404).json({ error: 'not_found' })
+    return
+  }
+
+  leg.distanceKm = parsed.data.distanceKm
+  leg.distanceSource = 'entered'
   await journey.save()
   res.json({ journey })
 })
@@ -327,7 +369,7 @@ journeysRouter.post('/:id/confirm', async (req, res) => {
     res.status(404).json({ error: 'not_found' })
     return
   }
-  if (journey.date > todayKey()) {
+  if (journey.date > todayKey() || isLaterToday(journey.date, journey.startTime)) {
     res.status(409).json({ error: 'in_future' })
     return
   }

@@ -21,6 +21,8 @@ export const LegSchema = z.object({
   distanceKm: z.number().positive().max(2000).nullish(),
   durationMin: z.number().int().positive().max(1440).nullish(),
   distanceSource: z.enum(DISTANCE_SOURCES).nullish(),
+  carType: z.enum(['combustion', 'electric']).nullish(),
+  people: z.number().int().min(1).max(9).nullish(),
 })
 
 const NewUsualJourneySchema = z.object({

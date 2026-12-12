@@ -252,6 +252,8 @@ journeysRouter.post('/answers', async (req, res) => {
           distanceKm: leg.distanceKm,
           durationMin: leg.durationMin,
           distanceSource: leg.distanceSource,
+          carType: leg.carType,
+          people: leg.people,
         }))
       : [],
     source: parsed.data.answer,

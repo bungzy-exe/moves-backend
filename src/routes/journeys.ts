@@ -315,7 +315,8 @@ journeysRouter.put('/:id', async (req, res) => {
     })),
     reasons: [...new Set(parsed.data.reasons)],
     reasonNote: parsed.data.reasons.includes('Other') ? parsed.data.reasonNote : '',
-    source: journey.source === 'usual' ? 'changed' : journey.source,
+    source: journey.source === 'usual' || journey.asPlanned ? 'changed' : journey.source,
+    asPlanned: false,
     planned:
       parsed.data.date > todayKey() || isLaterToday(parsed.data.date, parsed.data.startTime),
   })

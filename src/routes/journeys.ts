@@ -372,7 +372,7 @@ journeysRouter.post('/:id/confirm', async (req, res) => {
     res.status(404).json({ error: 'not_found' })
     return
   }
-  if (journey.date > todayKey() || isLaterToday(journey.date, journey.startTime)) {
+  if (journey.date > todayKey()) {
     res.status(409).json({ error: 'in_future' })
     return
   }

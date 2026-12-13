@@ -178,8 +178,7 @@ journeysRouter.post('/', async (req, res) => {
   }
 
   const planned =
-    parsed.data.date > todayKey() ||
-    (parsed.data.usualJourneyId != null && isLaterToday(parsed.data.date, parsed.data.startTime))
+    parsed.data.date > todayKey() || isLaterToday(parsed.data.date, parsed.data.startTime)
   if (!planned) await NoTravelDay.deleteOne({ userId, date: parsed.data.date })
   const journey = await Journey.create({
     userId,
@@ -318,8 +317,7 @@ journeysRouter.put('/:id', async (req, res) => {
     reasonNote: parsed.data.reasons.includes('Other') ? parsed.data.reasonNote : '',
     source: journey.source === 'usual' ? 'changed' : journey.source,
     planned:
-      journey.planned &&
-      (parsed.data.date > todayKey() || isLaterToday(parsed.data.date, parsed.data.startTime)),
+      parsed.data.date > todayKey() || isLaterToday(parsed.data.date, parsed.data.startTime),
   })
   await journey.save()
   res.json({ journey })

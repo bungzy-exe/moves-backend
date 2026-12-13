@@ -1,5 +1,5 @@
 import { Schema, model } from 'mongoose'
-import { legSchema } from './UsualJourney.js'
+import { legSchema, PURPOSES } from './UsualJourney.js'
 
 export const JOURNEY_SOURCES = ['added', 'usual', 'changed', 'skipped'] as const
 
@@ -13,6 +13,7 @@ const journeySchema = new Schema(
     toPlaceId: { type: Schema.Types.ObjectId, ref: 'Place', default: null },
     toName: { type: String, required: true, trim: true },
     legs: [legSchema],
+    purposes: [{ type: String, enum: PURPOSES }],
     reasons: [{ type: String }],
     reasonNote: { type: String, default: '', trim: true },
     source: { type: String, enum: JOURNEY_SOURCES, default: 'added' },

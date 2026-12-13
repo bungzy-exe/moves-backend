@@ -3,7 +3,7 @@ import type { Types } from 'mongoose'
 import { z } from 'zod'
 import { requireUser } from '../auth/sessions.js'
 import { Place } from '../models/Place.js'
-import { DAYS, DISTANCE_SOURCES, MODES, UsualJourney } from '../models/UsualJourney.js'
+import { DAYS, DISTANCE_SOURCES, MODES, PURPOSES, UsualJourney } from '../models/UsualJourney.js'
 import { NewPlaceSchema, placeFields } from './places.js'
 
 export const usualJourneysRouter = Router()
@@ -25,6 +25,8 @@ export const LegSchema = z.object({
   people: z.number().int().min(1).max(9).nullish(),
 })
 
+export const PurposesSchema = z.array(z.enum(PURPOSES)).max(PURPOSES.length).default([])
+
 const NewUsualJourneySchema = z.object({
   from: PlaceChoiceSchema,
   to: PlaceChoiceSchema,
@@ -34,6 +36,7 @@ const NewUsualJourneySchema = z.object({
     .nullish(),
   days: z.array(z.enum(DAYS)).max(7).default([]),
   legs: z.array(LegSchema).min(1).max(10),
+  purposes: PurposesSchema,
 })
 
 type PlaceChoice = z.infer<typeof PlaceChoiceSchema>
@@ -76,6 +79,7 @@ usualJourneysRouter.post('/', async (req, res) => {
     toPlaceId: toPlace._id,
     startTime: parsed.data.startTime ?? null,
     days: [...new Set(parsed.data.days)],
+    purposes: [...new Set(parsed.data.purposes)],
     legs: parsed.data.legs.map((leg) => ({
       ...leg,
       distanceKm: leg.distanceKm ?? null,

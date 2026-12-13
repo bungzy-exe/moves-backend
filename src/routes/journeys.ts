@@ -7,7 +7,7 @@ import { NoTravelDay } from '../models/NoTravelDay.js'
 import { Place } from '../models/Place.js'
 import { DAYS, UsualJourney } from '../models/UsualJourney.js'
 import { NewPlaceSchema, placeFields } from './places.js'
-import { LegSchema } from './usualJourneys.js'
+import { LegSchema, PurposesSchema } from './usualJourneys.js'
 
 export const journeysRouter = Router()
 
@@ -53,6 +53,7 @@ const NewJourneySchema = z.object({
   from: JourneyPlaceSchema,
   to: JourneyPlaceSchema,
   legs: z.array(LegSchema).min(1).max(10),
+  purposes: PurposesSchema,
   reasons: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
   reasonNote: z.string().trim().max(500).default(''),
   usualJourneyId: ObjectIdSchema.nullish(),
@@ -172,6 +173,7 @@ journeysRouter.post('/', async (req, res) => {
       toPlaceId: to.placeId,
       startTime: parsed.data.startTime ?? null,
       days: [...new Set(repeatDays)],
+      purposes: [...new Set(parsed.data.purposes)],
       legs,
     })
     usualJourneyId = usual._id
@@ -190,6 +192,7 @@ journeysRouter.post('/', async (req, res) => {
     toName: to.name,
     legs,
     reasons: [...new Set(parsed.data.reasons)],
+    purposes: [...new Set(parsed.data.purposes)],
     reasonNote: parsed.data.reasons.includes('Other') ? parsed.data.reasonNote : '',
     source: usualJourneyId && !repeatDays ? 'changed' : 'added', 
     usualJourneyId,
@@ -255,6 +258,7 @@ journeysRouter.post('/answers', async (req, res) => {
           people: leg.people,
         }))
       : [],
+      purposes: asUsual ? usual.purposes : [],
     source: parsed.data.answer,
     usualJourneyId: usual._id,
   })
@@ -314,6 +318,7 @@ journeysRouter.put('/:id', async (req, res) => {
       distanceSource: leg.distanceSource ?? null,
     })),
     reasons: [...new Set(parsed.data.reasons)],
+    purposes: [...new Set(parsed.data.purposes)],
     reasonNote: parsed.data.reasons.includes('Other') ? parsed.data.reasonNote : '',
     source: journey.source === 'usual' || journey.asPlanned ? 'changed' : journey.source,
     asPlanned: false,

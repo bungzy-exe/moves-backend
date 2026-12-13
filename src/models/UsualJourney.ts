@@ -3,6 +3,7 @@ import { Schema, model } from 'mongoose'
 export const MODES = ['walk', 'bike', 'bus', 'train', 'tram', 'car'] as const
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export const DISTANCE_SOURCES = ['estimated', 'calculated', 'entered'] as const
+export const PURPOSES = ['Study', 'Work', 'Errands', 'Leisure', 'Other'] as const
 
 export const legSchema = new Schema(
   {
@@ -26,6 +27,7 @@ const usualJourneySchema = new Schema(
     startTime: { type: String, default: null },
     days: [{ type: String, enum: DAYS }],
     legs: [legSchema],
+    purposes: [{ type: String, enum: PURPOSES }],
   },
   { timestamps: true },
 )
